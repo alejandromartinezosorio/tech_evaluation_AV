@@ -1,0 +1,25 @@
+resources:
+  jobs:
+    landing_brz_covid19:
+      name: landing_brz_covid19
+      tasks:
+        - task_key: new_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/new_cases_per_million.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: new_cases_per_million
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+      queue:
+        enabled: true
