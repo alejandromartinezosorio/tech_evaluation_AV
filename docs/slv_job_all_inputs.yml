@@ -1,0 +1,379 @@
+resources:
+  jobs:
+    brz_slv_covid19:
+      name: brz_slv_covid19
+      tasks:
+        - task_key: new_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: new_cases_per_million
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: new_cases_per_million
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: new_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: new_deaths
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: new_deaths
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: new_deaths_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: new_deaths_per_million
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: new_deaths_per_million
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_cases
+          depends_on:
+            - task_key: new_cases_per_million
+            - task_key: new_deaths
+            - task_key: new_deaths_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: total_cases
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: total_cases
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_cases_per_million
+          depends_on:
+            - task_key: new_cases_per_million
+            - task_key: new_deaths
+            - task_key: new_deaths_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: total_cases_per_million
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: total_cases_per_million
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_deaths
+          depends_on:
+            - task_key: new_cases_per_million
+            - task_key: new_deaths
+            - task_key: new_deaths_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: total_deaths
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: total_deaths
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_deaths_per_million
+          depends_on:
+            - task_key: total_cases
+            - task_key: total_cases_per_million
+            - task_key: total_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: total_deaths_per_million
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: total_deaths_per_million
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_cases
+          depends_on:
+            - task_key: total_cases
+            - task_key: total_cases_per_million
+            - task_key: total_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: weekly_cases
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: weekly_cases
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_cases_per_million
+          depends_on:
+            - task_key: total_cases
+            - task_key: total_cases_per_million
+            - task_key: total_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: weekly_cases_per_million
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: weekly_cases_per_million
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_deaths
+          depends_on:
+            - task_key: total_deaths_per_million
+            - task_key: weekly_cases
+            - task_key: weekly_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: weekly_deaths
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: weekly_deaths
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_deaths_per_million
+          depends_on:
+            - task_key: total_deaths_per_million
+            - task_key: weekly_cases
+            - task_key: weekly_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: weekly_deaths_per_million
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: weekly_deaths_per_million
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: covid-testing-all-observations
+          depends_on:
+            - task_key: total_deaths_per_million
+            - task_key: weekly_cases
+            - task_key: weekly_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: covid-testing-all-observations
+              column_types: "{}"
+              dedup_columns: '["ISO_code", "Date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["ISO_code", "Date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: covid-testing-all-observations
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: covid-testing-latest-data-source-details
+          depends_on:
+            - task_key: weekly_deaths
+            - task_key: weekly_deaths_per_million
+            - task_key: covid-testing-all-observations
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: covid-testing-latest-data-source-details
+              column_types: "{}"
+              dedup_columns: '["ISO_code", "Date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["ISO_code", "Date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: covid-testing-latest-data-source-details
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: locations
+          depends_on:
+            - task_key: weekly_deaths
+            - task_key: weekly_deaths_per_million
+            - task_key: covid-testing-all-observations
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: locations
+              column_types: "{}"
+              dedup_columns: '["iso_code"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["iso_code", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: locations
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: vaccinations-by-manufacturer
+          depends_on:
+            - task_key: weekly_deaths
+            - task_key: weekly_deaths_per_million
+            - task_key: covid-testing-all-observations
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: vaccinations-by-manufacturer
+              column_types: "{}"
+              dedup_columns: '["location", "date", "vaccine"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["location", "date", "vaccine", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: vaccinations-by-manufacturer
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: vaccines_country_data
+          depends_on:
+            - task_key: vaccinations-by-manufacturer
+            - task_key: locations
+            - task_key: covid-testing-latest-data-source-details
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: vaccines_country_data
+              column_types: "{}"
+              dedup_columns: '["location", "date", "vaccine"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["location", "date", "vaccine", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: vaccines_country_data
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+      queue:
+        enabled: true

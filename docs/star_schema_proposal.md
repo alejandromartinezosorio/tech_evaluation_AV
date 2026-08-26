@@ -1,273 +1,216 @@
-# Propuesta de modelo estrella para `raw_files/test`
+# Modelo estrella COVID-19 para analítica operacional
 
-## 1. Objetivo y alcance
+## 1. Objetivo y límites
 
-Este documento propone el modelo dimensional que debe construirse a partir de los archivos descritos en [data_dictionary_raw_files_test.md](data_dictionary_raw_files_test.md). El modelo integra tres dominios: casos y muertes, pruebas diagnósticas y vacunación.
+Este modelo convierte las 16 tablas Silver exportadas en un modelo dimensional Kimball para analizar riesgo sanitario por país o territorio, fecha y fuente.
 
-La propuesta tiene dos salidas:
+La información disponible permite apoyar decisiones de una aerolínea como Avianca sobre:
 
-1. **Hecho integrado requerido:** generar `raw_files/test/Output/ResultSets.xlsx` con el conjunto de variables esperado en el archivo entregado, pero materializado como registros analíticos por ubicación y fecha.
-2. **Hecho adicional de decisión:** construir un hecho de vacunación con cobertura, avance y variaciones para comparar países/territorios y apoyar priorización de acciones.
+- priorización de destinos según casos, muertes, pruebas y vacunación;
+- seguimiento de tendencias y cambios semanales;
+- comparación de capacidad diagnóstica y positividad;
+- monitoreo de cobertura y velocidad de vacunación;
+- trazabilidad de las fuentes usadas para una decisión.
 
-`Output/ResultSets.xlsx` actualmente contiene un catálogo de variables, no un hecho. El proceso de transformación deberá conservar ese archivo como referencia o reemplazarlo por una versión con una hoja de metadatos y una hoja de datos, según el contrato final de la prueba. Los CSV dentro de `Input` permanecen sin cambios.
+No existen datos de vuelos, aeropuertos, rutas, pasajeros, restricciones oficiales ni demanda. Por tanto, el modelo no afirma explicar ocupación o cierres de rutas. Esos datos podrían incorporarse después mediante una dimensión de aeropuerto/ruta y un hecho operacional separado.
 
-## 2. Principios de diseño
+## 2. Evidencia de los datos Silver
 
-- Las dimensiones usan claves sustitutas enteras (`*_key`); los identificadores de origen se conservan como atributos.
-- Las fechas se convierten de texto `YYYY-MM-DD` a `date` y se relacionan con `dim_date`.
-- Un valor vacío del origen se carga como `NULL`, nunca como cero.
-- Casos, pruebas y vacunación se mantienen como hechos separados cuando tienen granos distintos.
-- Las métricas acumuladas no se suman a través del tiempo. Las métricas diarias/semanales y sus reglas de agregación se registran en `dim_metric`.
-- Países, territorios, regiones y `World` se distinguen en `dim_location` para evitar doble conteo.
-- Cada fila de hecho debe conservar una referencia a la fuente y a la carga para auditoría.
+La carpeta `slv_exported_data/slv_exported_data` contiene 16 tablas:
 
-## 3. Arquitectura propuesta
+| Dominio | Tablas Silver | Grano observado |
+|---|---|---|
+| Epidemiología | `new_cases_per_million`, `new_deaths`, `new_deaths_per_million`, `total_cases`, `total_cases_per_million`, `total_deaths`, `total_deaths_per_million`, `weekly_cases`, `weekly_cases_per_million`, `weekly_deaths`, `weekly_deaths_per_million` | Fecha en filas y ubicaciones en columnas; debe despivotarse. |
+| Testing | `covid-testing-all-observations` | Entidad/ISO + fecha; `Entity` contiene el tipo de medición. |
+| Testing | `covid-testing-latest-data-source-details` | Última observación por entidad y metadatos descriptivos. |
+| Vacunación | `locations` | Una fila por ubicación, con catálogo de vacunas y fecha de última observación. |
+| Vacunación | `vaccinations-by-manufacturer` | Ubicación + fecha + vacuna/fabricante. |
+| Vacunación | `vaccines_country_data` | Ubicación + fecha + lista de vacunas reportadas. |
+
+Los metadatos `ingested_at`, `source_path`, `source_file_name` y `source_system` se conservan para auditoría, pero no forman parte de la clave de negocio.
+
+## 3. Preguntas de negocio
+
+### Riesgo de destinos
+
+1. ¿Qué países atendidos por Avianca tienen mayor incidencia de casos o muertes por millón durante una semana?
+2. ¿Qué destinos muestran una tendencia creciente durante dos o más semanas?
+3. ¿Qué países tienen simultáneamente alta positividad y baja capacidad de pruebas?
+4. ¿Qué destinos alcanzan hitos de vacunación antes o después del resto de la red?
+5. ¿Cuál es la brecha entre personas vacunadas y completamente vacunadas por destino?
+6. ¿Qué países presentan revisiones negativas o reinicios en acumulados que requieren validación antes de una decisión?
+7. ¿Qué fuentes y fechas de extracción respaldan cada indicador publicado?
+
+Estas preguntas pueden combinarse con datos futuros de rutas, aeropuertos, pasajeros y restricciones sin cambiar las dimensiones conformadas de fecha, ubicación, métrica y fuente.
+
+## 4. Arquitectura dimensional
 
 ```mermaid
 erDiagram
-    DIM_DATE ||--o{ FACT_RESULTSET : fecha
-    DIM_LOCATION ||--o{ FACT_RESULTSET : ubicacion
-    DIM_VACCINE ||--o{ FACT_RESULTSET : vacuna_opcional
-    DIM_SOURCE ||--o{ FACT_RESULTSET : fuente
+    DIM_DATE ||--o{ FACT_EPIDEMIOLOGY : date_key
+    DIM_LOCATION ||--o{ FACT_EPIDEMIOLOGY : location_key
+    DIM_METRIC ||--o{ FACT_EPIDEMIOLOGY : metric_key
+    DIM_SOURCE ||--o{ FACT_EPIDEMIOLOGY : source_key
 
-    DIM_DATE ||--o{ FACT_VACCINATION_DECISION : fecha
-    DIM_LOCATION ||--o{ FACT_VACCINATION_DECISION : ubicacion
-    DIM_VACCINE ||--o{ FACT_VACCINATION_DECISION : vacuna
-    DIM_SOURCE ||--o{ FACT_VACCINATION_DECISION : fuente
+    DIM_DATE ||--o{ FACT_TESTING : date_key
+    DIM_LOCATION ||--o{ FACT_TESTING : location_key
+    DIM_TESTING_ENTITY ||--o{ FACT_TESTING : testing_entity_key
+    DIM_METRIC ||--o{ FACT_TESTING : metric_key
+    DIM_SOURCE ||--o{ FACT_TESTING : source_key
 
-    DIM_DATE ||--o{ FACT_EPIDEMIOLOGY : fecha
-    DIM_LOCATION ||--o{ FACT_EPIDEMIOLOGY : ubicacion
-    DIM_METRIC ||--o{ FACT_EPIDEMIOLOGY : metrica
-    DIM_SOURCE ||--o{ FACT_EPIDEMIOLOGY : fuente
+    DIM_DATE ||--o{ FACT_VACCINATION : date_key
+    DIM_LOCATION ||--o{ FACT_VACCINATION : location_key
+    DIM_VACCINE ||--o{ FACT_VACCINATION : vaccine_key
+    DIM_SOURCE ||--o{ FACT_VACCINATION : source_key
 
-    DIM_DATE ||--o{ FACT_TESTING : fecha
-    DIM_LOCATION ||--o{ FACT_TESTING : ubicacion
-    DIM_METRIC ||--o{ FACT_TESTING : metrica
-    DIM_SOURCE ||--o{ FACT_TESTING : fuente
+    DIM_DATE ||--o{ FACT_RESULTSET : date_key
+    DIM_LOCATION ||--o{ FACT_RESULTSET : location_key
+    DIM_SOURCE ||--o{ FACT_RESULTSET : source_key
 ```
 
-`fact_epidemiology` y `fact_testing` son hechos de staging/curación recomendados. `fact_resultset` es la salida integrada exigida y `fact_vaccination_decision` es el hecho adicional para toma de decisiones.
+`FACT_EPIDEMIOLOGY` representa las 11 tablas epidemiológicas en formato largo. `FACT_TESTING` representa la historia y el snapshot de testing. `FACT_VACCINATION` representa ambas fuentes de vacunación. `FACT_RESULTSET` es un hecho de consumo derivado, no una copia adicional de los hechos fuente.
 
-## 4. Dimensiones conformadas
+Todas las tablas de hechos tienen claves foráneas hacia dimensiones. Todas las dimensiones tienen al menos un hecho relacionado; no se crean dimensiones aisladas.
 
-### 4.1 `dim_date`
+## 5. Dimensiones conformadas
 
-**Grano:** una fila por fecha calendario. **Clave:** `date_key`.
+### 5.1 `dim_date`
 
-| Columna | Tipo | Nulo | Descripción |
-|---|---|---:|---|
-| `date_key` | `integer` | No | Clave con formato `YYYYMMDD` o surrogate key equivalente. |
-| `calendar_date` | `date` | No | Fecha calendario. |
-| `year` | `smallint` | No | Año calendario. |
-| `quarter` | `tinyint` | No | Trimestre, 1 a 4. |
-| `month` | `tinyint` | No | Mes, 1 a 12. |
-| `month_name` | `varchar(20)` | No | Nombre del mes. |
-| `week_of_year` | `tinyint` | No | Semana ISO/calendario definida por el proyecto. |
-| `day_of_week` | `tinyint` | No | Día de la semana. |
-| `is_month_end` | `boolean` | No | Indicador de fin de mes. |
+**Grano:** una fila por fecha calendario. **Clave:** `date_key` con formato `YYYYMMDD`.
 
-Rango mínimo inicial esperado: `2020-01-22` a `2021-05-02`, ampliable en futuras cargas.
+Columnas principales: `date_key`, `calendar_date`, `year`, `quarter`, `month`, `week_of_year`, `day_of_week`, `is_month_end`.
 
-### 4.2 `dim_location`
+Se relaciona con los cuatro hechos.
 
-**Grano:** una fila por ubicación canónica. **Clave:** `location_key`. Es la dimensión más importante para cruzar JHU, testing y vacunas.
+### 5.2 `dim_location`
 
-| Columna | Tipo | Nulo | Descripción |
-|---|---|---:|---|
-| `location_key` | `integer` | No | Clave sustituta. |
-| `iso_code` | `char(3)` | Sí | Código ISO; conservar nulo para agregados sin ISO. |
-| `location_name` | `varchar(150)` | No | Nombre canónico. |
-| `source_location_name` | `varchar(150)` | Sí | Nombre original observado. |
-| `location_type` | `varchar(20)` | No | `country`, `territory`, `region` o `world`. |
-| `continent_name` | `varchar(50)` | Sí | Continente homologado. |
-| `is_aggregate` | `boolean` | No | Verdadero para regiones y agregados como `World` o `Africa`. |
-| `valid_from` | `date` | No | Inicio de vigencia del registro dimensional. |
-| `valid_to` | `date` | Sí | Fin de vigencia; permite SCD tipo 2 si cambia la clasificación. |
-| `is_current` | `boolean` | No | Registro vigente. |
+**Grano:** una ubicación canónica. **Clave:** `location_key`.
 
-**Regla:** no usar el nombre del archivo país como clave; usar `location` del contenido, mapear por `iso_code` cuando exista y guardar alias en `source_location_name`.
+Columnas principales: `iso_code`, `location_name`, `source_location_name`, `location_type`, `continent_name`, `is_aggregate`, `valid_from`, `valid_to`, `is_current`.
 
-### 4.3 `dim_vaccine`
+`location_type` distingue `country`, `territory`, `region` y `world`. `World`, `Africa`, `Europe` y otros agregados no deben sumarse junto con sus países.
 
-**Grano:** una vacuna o fabricante normalizado. **Clave:** `vaccine_key`.
+La dimensión se conforma con las columnas geográficas JHU, `ISO_code` y `Entity` de testing, y `location`/`iso_code` de vacunas y `locations`. Se relaciona con los cuatro hechos.
 
-| Columna | Tipo | Nulo | Descripción |
-|---|---|---:|---|
-| `vaccine_key` | `integer` | No | Clave sustituta. |
-| `vaccine_name` | `varchar(120)` | No | Nombre canónico. |
-| `source_vaccine_value` | `varchar(500)` | Sí | Texto original, que puede contener varias vacunas separadas por comas. |
-| `manufacturer_name` | `varchar(120)` | Sí | Fabricante, si puede determinarse. |
-| `is_combined_value` | `boolean` | No | Indica que el origen reportó una lista agregada. |
-| `normalization_status` | `varchar(20)` | No | `normalized`, `combined`, `unknown`. |
-
-No dividir automáticamente un valor combinado si la fuente no permite saber si la medida está desagregada. Cuando el origen solo informa una lista, cargar una categoría `combined/unknown` o usar una tabla puente de composición.
-
-### 4.4 `dim_metric`
+### 5.3 `dim_metric`
 
 **Grano:** una definición de métrica. **Clave:** `metric_key`.
 
-| Columna | Tipo | Nulo | Descripción |
-|---|---|---:|---|
-| `metric_key` | `integer` | No | Clave sustituta. |
-| `metric_code` | `varchar(80)` | No | Código técnico, por ejemplo `total_cases`. |
-| `metric_name` | `varchar(150)` | No | Nombre legible. |
-| `domain` | `varchar(30)` | No | `epidemiology` o `testing`. |
-| `unit` | `varchar(30)` | No | `count`, `per_million`, `per_thousand`, `rate` o `ratio`. |
-| `periodicity` | `varchar(20)` | No | `daily`, `weekly`, `cumulative` o `snapshot`. |
-| `is_cumulative` | `boolean` | No | Indica si el valor acumula períodos. |
-| `aggregation_rule` | `varchar(30)` | No | `sum`, `max`, `last_value`, `average` o `non_additive`. |
-| `definition` | `varchar(500)` | Sí | Definición de negocio. |
+Columnas: `metric_code`, `metric_name`, `domain`, `unit`, `periodicity`, `is_cumulative`, `aggregation_rule`, `definition`.
 
-Ejemplos: `total_cases`, `new_cases`, `total_deaths`, `new_deaths`, sus equivalentes por millón, y las seis métricas de testing esperadas.
+Ejemplos:
 
-### 4.5 `dim_source`
+| Métrica | Dominio | Unidad | Regla |
+|---|---|---|---|
+| `total_cases` | epidemiology | count | last_value/max |
+| `new_deaths` | epidemiology | count | sum |
+| `weekly_cases_per_million` | epidemiology | per_million | sum |
+| `cumulative_total` | testing | count | last_value/max |
+| `short_term_positive_rate` | testing | rate | average |
+| `total_vaccinations` | vaccination | count | last_value/max |
 
-**Grano:** una fuente identificable o combinación de fuente y URL. **Clave:** `source_key`.
+Se relaciona con `FACT_EPIDEMIOLOGY` y `FACT_TESTING`.
 
-| Columna | Tipo | Nulo | Descripción |
-|---|---|---:|---|
-| `source_key` | `integer` | No | Clave sustituta. |
-| `source_system` | `varchar(30)` | No | `Cases JHU`, `testing` o `vaccines`. |
-| `source_name` | `varchar(250)` | Sí | Nombre de fuente. |
-| `source_url` | `varchar(2000)` | Sí | URL puntual o general. |
-| `source_notes` | `text` | Sí | Nota metodológica. |
-| `extraction_datetime` | `datetime` | No | Momento de extracción. |
-| `source_file` | `varchar(300)` | No | Ruta relativa del archivo de origen. |
+### 5.4 `dim_vaccine`
 
-## 5. Hecho requerido: `fact_resultset`
+**Grano:** una vacuna o valor combinado reportado. **Clave:** `vaccine_key`.
 
-### 5.1 Propósito y grano
+Columnas: `vaccine_name`, `source_vaccine_value`, `manufacturer_name`, `is_combined_value`, `normalization_status`.
 
-Este hecho genera la salida integrada asociada con `raw_files/test/Output/ResultSets.xlsx`.
+Los textos como `Pfizer/BioNTech, Sinovac` no se duplican en dos filas si el total no está desagregado. Se conserva una categoría combinada para evitar inflar las dosis. Se relaciona con `FACT_VACCINATION`.
 
-**Grano:** una fila por `location_key` + `date_key`.  
-**Clave natural:** (`location_key`, `date_key`).  
-**Clave primaria:** `resultset_key` o clave compuesta, según la tecnología.
+### 5.5 `dim_testing_entity`
 
-Se elige `location-date`, no `location-date-vaccine`, porque agregar una dimensión vacuna al mismo grano duplicaría `total_cases`, `total_tests` y demás indicadores cuando existen varias vacunas. La vacuna se representa en este hecho como resumen textual (`vaccine`) y las métricas detalladas de vacunación viven en `fact_vaccination_decision`.
+**Grano:** tipo de entidad de testing reportada. **Clave:** `testing_entity_key`.
 
-### 5.2 Columnas de salida
+Columnas: `entity_type_code`, `entity_type_name`, `source_entity_pattern`.
 
-La siguiente tabla define las columnas esperadas en la hoja de datos de `ResultSets.xlsx`. Los nombres sin espacios iniciales son canónicos; se deben mapear desde los nombres del catálogo original.
+Ejemplos: `tests_performed`, `people_tested`, `unknown`. Esta dimensión es necesaria porque `Entity` contiene tanto el país como la semántica de la medición. Se relaciona con `FACT_TESTING`.
 
-| Columna | Tipo | Nulo | Origen / cálculo |
-|---|---|---:|---|
-| `resultset_key` | `bigint` | No | Clave técnica generada. |
-| `country_iso_code` | `char(3)` | Sí | `dim_location.iso_code`; `NULL` para agregados sin ISO. |
-| `continent` | `varchar(50)` | Sí | `dim_location.continent_name`. |
-| `location` | `varchar(150)` | No | `dim_location.location_name`. |
-| `date` | `date` | No | `dim_date.calendar_date`. |
-| `total_cases` | `decimal(20,3)` | Sí | JHU `total_cases`; acumulado, no sumable en tiempo. |
-| `new_cases` | `decimal(20,3)` | Sí | JHU `new_cases`; el archivo absoluto no está entregado, por lo que se deriva de `total_cases` solo con regla auditada o queda nulo. |
-| `total_deaths` | `decimal(20,3)` | Sí | JHU `total_deaths`; acumulado. |
-| `new_deaths` | `decimal(20,3)` | Sí | JHU `new_deaths`; conteo diario. |
-| `total_cases_per_million` | `decimal(20,6)` | Sí | JHU `total_cases_per_million`. |
-| `new_cases_per_million` | `decimal(20,6)` | Sí | JHU `new_cases_per_million`. |
-| `total_deaths_per_million` | `decimal(20,6)` | Sí | JHU `total_deaths_per_million`. |
-| `new_deaths_per_million` | `decimal(20,6)` | Sí | JHU `new_deaths_per_million`. |
-| `total_tests` | `decimal(20,3)` | Sí | Testing `Cumulative total`, después de resolver si la entidad representa tests o personas tested. |
-| `new_tests` | `decimal(20,3)` | Sí | Testing `Daily change in cumulative total`; puede ser negativo por revisiones. |
-| `total_tests_per_thousand` | `decimal(20,6)` | Sí | Testing `Cumulative total per thousand`. |
-| `new_tests_per_thousand` | `decimal(20,6)` | Sí | Testing `Daily change in cumulative total per thousand`. |
-| `positive_rate` | `decimal(12,8)` | Sí | Testing `Short-term positive rate`. |
-| `tests_per_case` | `decimal(20,6)` | Sí | Testing `Short-term tests per case`; ratio no sumable. |
-| `vaccine` | `varchar(500)` | Sí | Resumen de vacunas reportadas para ubicación-fecha; no usar para sumar por fabricante. |
-| `total_vaccinations` | `decimal(20,3)` | Sí | Fuente de vacunas seleccionada; acumulado. |
-| `people_vaccinated` | `decimal(20,3)` | Sí | Personas con al menos una dosis. |
-| `people_fully_vaccinated` | `decimal(20,3)` | Sí | Personas con esquema completo; vacío original permanece `NULL`. |
-| `new_vaccinations` | `decimal(20,3)` | Sí | Diferencia ordenada de `total_vaccinations`; nulo si no puede calcularse de forma confiable. |
-| `source_key` | `integer` | No | `dim_source`, para auditoría de la fila consolidada. |
-| `load_datetime` | `datetime` | No | Momento de carga al datamart. |
+### 5.6 `dim_source`
 
-### 5.3 Relación con `ResultSets.xlsx`
+**Grano:** fuente y contexto de extracción. **Clave:** `source_key`.
 
-Se recomienda que el libro final tenga:
+Columnas: `source_system`, `source_name`, `source_url`, `source_file`, `source_path`, `extraction_datetime`, `source_notes`.
 
-- `ResultSet`: las 23 columnas de negocio listadas en el catálogo original, una fila por ubicación-fecha.
-- `DataDictionary`: nombre canónico, tipo, definición, origen, regla de cálculo y regla de agregación.
-- `LoadAudit` (opcional): archivo fuente, fecha de carga, registros leídos, rechazados y nulos.
+Se relaciona con los cuatro hechos y permite responder qué fuente respalda cada cifra.
 
-Los espacios iniciales del catálogo original, por ejemplo ` location` o ` continent`, no deben formar parte del esquema físico final. `new_cases` y `new_vaccinations` deben marcarse como derivados o faltantes según la evidencia real del origen, no presentarse como valores observados si fueron calculados.
+## 6. Hechos
 
-## 6. Hecho adicional: `fact_vaccination_decision`
+### 6.1 `fact_epidemiology`
 
-### 6.1 Justificación
+**Grano:** una fila por `location_key` + `date_key` + `metric_key` + `source_key`.
 
-Este hecho es relevante para decisiones porque permite medir velocidad de vacunación, cobertura poblacional y brechas entre primera dosis y esquema completo. Mantiene el detalle por vacuna cuando el origen lo soporta y evita perder información al consolidar `fact_resultset`.
+Columnas: `fact_epidemiology_key`, claves foráneas, `metric_value`, `load_datetime`, `data_quality_status`.
 
-### 6.2 Grano y relaciones
+Las 11 tablas anchas JHU se despivotan. La tabla de origen se identifica en `dim_metric` y `dim_source`. Las columnas de ubicación pasan a ser filas; por ejemplo, `new_deaths` para Colombia en una fecha se convierte en una observación con una métrica y una ubicación.
 
-**Grano:** una fila por `location_key` + `date_key` + `vaccine_key` + `source_key`.  
-**Clave natural:** (`location_key`, `date_key`, `vaccine_key`, `source_key`).  
+No se suman acumulados (`total_*`) a través del tiempo. Las métricas por millón no se mezclan con conteos absolutos.
 
-Relaciones:
+### 6.2 `fact_testing`
 
-- `date_key` -> `dim_date.date_key`.
-- `location_key` -> `dim_location.location_key`.
-- `vaccine_key` -> `dim_vaccine.vaccine_key`.
-- `source_key` -> `dim_source.source_key`.
+**Grano:** `location_key` + `date_key` + `testing_entity_key` + `metric_key` + `source_key`.
 
-Si la fuente solo reporta una lista de vacunas combinadas, usar una fila con `is_combined_value = true`; no replicar el total para cada vacuna de la lista.
+Se alimenta de `covid-testing-all-observations`. `covid-testing-latest-data-source-details` se carga como snapshot de control, conservando `Number_of_observations`, URLs y descripciones.
 
-### 6.3 Columnas
+Medidas: acumulado, cambio diario, cambio suavizado, valores por mil, `positive_rate` y `tests_per_case`.
 
-| Columna | Tipo | Nulo | Descripción |
-|---|---|---:|---|
-| `vaccination_fact_key` | `bigint` | No | Clave técnica. |
-| `date_key` | `integer` | No | FK a `dim_date`. |
-| `location_key` | `integer` | No | FK a `dim_location`. |
-| `vaccine_key` | `integer` | No | FK a `dim_vaccine`; puede apuntar a categoría combinada. |
-| `source_key` | `integer` | No | FK a `dim_source`. |
-| `total_vaccinations` | `decimal(20,3)` | Sí | Dosis acumuladas reportadas. |
-| `people_vaccinated` | `decimal(20,3)` | Sí | Personas con al menos una dosis. |
-| `people_fully_vaccinated` | `decimal(20,3)` | Sí | Personas con esquema completo. |
-| `new_vaccinations` | `decimal(20,3)` | Sí | Diferencia contra el registro anterior de igual ubicación-vacuna-fuente. |
-| `vaccination_coverage_pct` | `decimal(9,6)` | Sí | Porcentaje de personas vacunadas si existe población de referencia confiable. |
-| `full_vaccination_coverage_pct` | `decimal(9,6)` | Sí | Porcentaje de personas totalmente vacunadas. |
-| `dose_completion_gap` | `decimal(20,3)` | Sí | `people_vaccinated - people_fully_vaccinated`, cuando ambos valores existen. |
-| `days_since_previous_observation` | `integer` | Sí | Días desde la observación previa del mismo grano. |
-| `is_revision_or_reset` | `boolean` | No | Marca disminuciones o reinicios que requieren revisión. |
-| `data_quality_status` | `varchar(20)` | No | `valid`, `partial`, `missing`, `review`. |
-| `load_datetime` | `datetime` | No | Momento de carga. |
+Los cambios negativos en acumulados se marcan como revisión; no se eliminan automáticamente.
 
-Las columnas de cobertura requieren una dimensión o fuente poblacional validada. Como dicha población no está presente en los archivos revisados, no se debe inventar: inicialmente pueden permanecer `NULL` y el hecho puede usar `dose_completion_gap` y variación de dosis como indicadores disponibles.
+### 6.3 `fact_vaccination`
 
-## 7. Hechos de soporte y proceso de carga
+**Grano:** `location_key` + `date_key` + `vaccine_key` + `source_key`.
 
-Aunque las dos salidas requeridas son `fact_resultset` y `fact_vaccination_decision`, se recomienda conservar internamente:
+Se alimenta de `vaccinations-by-manufacturer` y `vaccines_country_data`. Una columna `vaccination_source_type` distingue fabricante frente a reporte país. No se mezclan ambos datasets sin una regla de precedencia.
 
-- `fact_epidemiology`: grano ubicación-fecha-métrica; se alimenta despivotando los CSV JHU y evita perder la distinción entre conteo, tasa y periodicidad.
-- `fact_testing`: grano ISO-fecha-tipo de entidad; se alimenta de `covid-testing-all-observations.csv`.
-- `dim_testing_entity` o atributo `testing_measure_type`: separa `tests_performed` de `people_tested`, pues ambos aparecen embebidos en `Entity`.
-- `fact_load_audit`: archivo, filas leídas, filas válidas, filas rechazadas, nulos y reglas aplicadas.
+Medidas: `total_vaccinations`, `people_vaccinated`, `people_fully_vaccinated`, `new_vaccinations` derivado mediante `lag` ordenado, y `dose_completion_gap`.
 
-Flujo recomendado:
+Las coberturas porcentuales requieren población de referencia confiable. Como esa población no está en las tablas entregadas, se dejan nulas hasta incorporar una fuente demográfica validada.
 
-1. **Staging:** leer CSV sin alterar valores y capturar `source_file`, `extraction_datetime` y hash si está disponible.
-2. **Normalización:** despivotar JHU, tipar fechas/números, homogeneizar nombres y separar listas de vacunas solo cuando sea semánticamente válido.
-3. **Conformación:** resolver ubicaciones, métricas, vacunas y fuentes contra las dimensiones.
-4. **Cálculos:** derivar `new_tests`/`new_vaccinations` solo con orden temporal y reglas de revisión; registrar el método.
-5. **Carga de hechos:** cargar primero hechos de soporte y luego las dos salidas de consumo.
-6. **Publicación:** escribir `ResultSets.xlsx` con la hoja de datos y metadatos, y validar su contrato.
+### 6.4 `fact_resultset`
 
-## 8. Reglas de calidad y aceptación
+**Grano:** una fila por `location_key` + `date_key`.
 
-- No duplicar la clave natural de ningún hecho.
-- Rechazar o marcar fechas inválidas y valores no numéricos.
-- Mantener los nulos observados; no convertirlos a cero.
-- Verificar que `total_cases`, `total_deaths`, `total_tests` y `total_vaccinations` no se agreguen por fecha como si fueran flujos.
-- Marcar cambios negativos en acumulados como revisión, no necesariamente como error.
-- No sumar países para reconstruir `World` si ya existe el agregado JHU.
-- Validar que una fila de `fact_resultset` no mezcle fuentes incompatibles ni duplique métricas por fabricantes.
-- Comparar el número de variables publicadas con las 23 variables del catálogo original.
-- Emitir un reporte de cobertura por dominio, ubicación y fecha.
-- Verificar reconciliación: `new_vaccinations` debe coincidir con la diferencia entre acumulados salvo revisiones, reinicios o cambios de fuente documentados.
+Es una tabla de consumo derivada de los tres hechos anteriores. No debe almacenar métricas de varios fabricantes como si fueran una sola observación ni repetir casos por cada vacuna.
 
-## 9. Decisiones pendientes antes de implementación
+Contiene las variables integradas del catálogo `ResultSets.xlsx` cuando estén disponibles: casos, muertes, testing y un resumen no aditivo de vacunación. Cada métrica debe conservar `source_key` o una tabla de linaje cuando una fila combine más de una fuente.
 
-1. Definir la población de referencia para convertir vacunación en porcentaje.
-2. Confirmar si el entregable espera reemplazar `ResultSets.xlsx` o agregar hojas al libro existente.
-3. Validar si `new_cases` debe derivarse de `total_cases`, dado que el archivo absoluto no está disponible.
-4. Confirmar la correspondencia entre `Entity` de testing y los nombres canónicos de `dim_location`.
-5. Definir precedencia cuando una ubicación aparece tanto en archivos de vacunas por país como en `vaccinations-by-manufacturer.csv`.
-6. Acordar los nombres físicos finales y el motor destino (`SQL`, Power BI, Python/pandas u otro).
+`new_cases` no se presenta como observada porque no existe `new_cases.csv`; solo puede calcularse como diferencia auditada de `total_cases`. `new_vaccinations` también es derivada y debe marcar revisiones o reinicios.
+
+## 7. Uso de las 16 tablas
+
+| Tabla Silver | Uso en el modelo |
+|---|---|
+| 11 tablas JHU de casos/muertes | Filas de `fact_epidemiology`, con `dim_metric`, `dim_date`, `dim_location` y `dim_source`. |
+| `covid-testing-all-observations` | Hecho histórico `fact_testing`. |
+| `covid-testing-latest-data-source-details` | Snapshot de última observación/control en `fact_testing` y atributos de `dim_source`. |
+| `locations` | Conformación de `dim_location`, catálogo de vacunas y procedencia. |
+| `vaccinations-by-manufacturer` | `fact_vaccination` con detalle por vacuna/fabricante. |
+| `vaccines_country_data` | `fact_vaccination` con reporte país y valores combinados preservados. |
+
+Así todas las tablas participan en un hecho o en una dimensión; ninguna queda como staging sin propósito analítico.
+
+## 8. Reglas Kimball y calidad
+
+- Cada hecho declara un grano único y una clave natural verificable.
+- Las claves sustitutas se usan para dimensiones; los códigos ISO y nombres originales se conservan como atributos.
+- Las dimensiones conformadas se reutilizan entre hechos.
+- Los valores faltantes permanecen `NULL`; no se convierten en cero.
+- Se validan duplicados por la clave natural antes de publicar.
+- Las fechas inválidas, claves geográficas no conformadas y tipos de entidad desconocidos se marcan para revisión.
+- Los acumulados usan `last_value` o `max`, no `sum` temporal.
+- Los agregados `World` y regiones se excluyen de sumas construidas desde países.
+- Las vacunas combinadas no se replican por fabricante.
+- Toda fila conserva archivo, ruta, sistema fuente y momento de carga.
+- CDF se usa para transportar cambios; la aplicación de `insert`, `update_preimage`, `update_postimage` y `delete` debe respetar el grano natural del hecho.
+
+## 9. Extensión futura para Avianca
+
+Para responder preguntas de red y operación se pueden añadir, sin romper este modelo:
+
+- `dim_airport` y `dim_route`;
+- `dim_country_risk_policy` para restricciones y requisitos de entrada;
+- `fact_flight_operation` con vuelo, ruta, fecha, capacidad, pasajeros y cancelaciones;
+- `fact_route_risk` como snapshot calculado por ruta y fecha.
+
+Esas tablas permitirían relacionar el riesgo sanitario de `fact_resultset` con la red real de Avianca. Con los datos actuales, la unidad geográfica correcta es país/territorio, no aeropuerto o ruta.

@@ -1,0 +1,4 @@
+location,date,vaccine,source_url,total_vaccinations,people_vaccinated,people_fully_vaccinated,source_file_name,ingested_at,source_path,source_file_name_2,source_system
+Timor,2021-04-14,Oxford/AstraZeneca,http://timor-leste.gov.tl/?p=27660&lang=en,2629,2629,0,Timor.csv,2026-08-26T01:45:03.182Z,/Workspace/Shared/Landing/COVID19/2026/08/25/Input/vaccines/vaccines_country_data,vaccines_country_data,COVID19
+Armenia,2021-03-31,Sputnik V,https://rus.azatutyun.am/a/31180204.html,565,565,0,Armenia.csv,2026-08-26T01:45:03.182Z,/Workspace/Shared/Landing/COVID19/2026/08/25/Input/vaccines/vaccines_country_data,vaccines_country_data,COVID19
+Samoa,2021-04-30,Oxford/AstraZeneca,https://www.health.gov.ws/,5880,,,Samoa.csv,2026-08-26T01:45:03.182Z,/Workspace/Shared/Landing/COVID19/2026/08/25/Input/vaccines/vaccines_country_data,vaccines_country_data,COVID19

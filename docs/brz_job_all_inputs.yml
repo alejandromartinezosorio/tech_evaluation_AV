@@ -58,6 +58,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: total_cases
+          depends_on:
+            - task_key: new_cases_per_million
+            - task_key: new_deaths
+            - task_key: new_deaths_per_million
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -76,6 +80,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: total_cases_per_million
+          depends_on:
+            - task_key: new_cases_per_million
+            - task_key: new_deaths
+            - task_key: new_deaths_per_million
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -94,6 +102,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: total_deaths
+          depends_on:
+            - task_key: new_cases_per_million
+            - task_key: new_deaths
+            - task_key: new_deaths_per_million
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -112,6 +124,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: total_deaths_per_million
+          depends_on:
+            - task_key: total_cases
+            - task_key: total_cases_per_million
+            - task_key: total_deaths
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -130,6 +146,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: weekly_cases
+          depends_on:
+            - task_key: total_cases
+            - task_key: total_cases_per_million
+            - task_key: total_deaths
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -148,6 +168,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: weekly_cases_per_million
+          depends_on:
+            - task_key: total_cases
+            - task_key: total_cases_per_million
+            - task_key: total_deaths
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -166,6 +190,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: weekly_deaths
+          depends_on:
+            - task_key: total_deaths_per_million
+            - task_key: weekly_cases
+            - task_key: weekly_cases_per_million
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -184,6 +212,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: weekly_deaths_per_million
+          depends_on:
+            - task_key: total_deaths_per_million
+            - task_key: weekly_cases
+            - task_key: weekly_cases_per_million
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -202,6 +234,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: covid-testing-all-observations
+          depends_on:
+            - task_key: total_deaths_per_million
+            - task_key: weekly_cases
+            - task_key: weekly_cases_per_million
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -220,6 +256,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: covid-testing-latest-data-source-details
+          depends_on:
+            - task_key: weekly_deaths
+            - task_key: weekly_deaths_per_million
+            - task_key: covid-testing-all-observations
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -238,6 +278,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: locations
+          depends_on:
+            - task_key: weekly_deaths
+            - task_key: weekly_deaths_per_million
+            - task_key: covid-testing-all-observations
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:
@@ -256,6 +300,10 @@ resources:
             source: WORKSPACE
           existing_cluster_id: 0825-203907-8q06hf36
         - task_key: vaccinations-by-manufacturer
+          depends_on:
+            - task_key: weekly_deaths
+            - task_key: weekly_deaths_per_million
+            - task_key: covid-testing-all-observations
           notebook_task:
             notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
             base_parameters:

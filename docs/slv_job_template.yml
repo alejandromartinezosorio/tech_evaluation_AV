@@ -1,0 +1,27 @@
+resources:
+  jobs:
+    brz_slv_covid19:
+      name: brz_slv_covid19
+      tasks:
+        - task_key: new_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/02_brz_to_slv_generic
+            base_parameters:
+              bronze_catalog_name: brz
+              bronze_schema_name: covid19
+              bronze_table_name: new_deaths
+              column_types: "{}"
+              dedup_columns: '["date"]'
+              ending_version: ""
+              infer_types: "true"
+              load_mode: full
+              quality_action: drop
+              required_columns: '["date", "source_file_name", "source_path", "source_system"]'
+              silver_catalog_name: slv
+              silver_schema_name: covid19
+              silver_table_name: new_deaths
+              starting_version: ""
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+      queue:
+        enabled: true
