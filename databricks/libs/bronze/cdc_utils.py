@@ -163,17 +163,22 @@ def merge_csv_folder_to_dataframe(
     if not csv_files:
         raise ValueError(f"No se encontraron archivos CSV en {folder_path}")
 
-    dataframes = [
-        read_raw_source(
+    dataframes = []
+    for file_path in csv_files:
+        file_name = re.search(r"([^/\\]+)$", file_path.rstrip("/\\"))
+        dataframes.append(
+            read_raw_source(
             spark=spark,
             file_path=file_path,
             file_format="csv",
             header=header,
             delimiter=delimiter,
             infer_schema=False,
+            ).withColumn(
+                "_source_file_name",
+                F.lit(file_name.group(1) if file_name else file_path),
+            )
         )
-        for file_path in csv_files
-    ]
 
     merged_df = dataframes[0]
     for df in dataframes[1:]:
@@ -207,11 +212,23 @@ def normalize_columns_to_string(df: DataFrame) -> DataFrame:
 
 
 def add_ingestion_metadata(df: DataFrame, source_path: str) -> DataFrame:
-    """Añade metadatos de ingestión para trazabilidad."""
+    """Añade metadatos de ingestión y conserva el archivo de origen."""
+    source_file_name = re.search(r"([^/\\]+)$", source_path.rstrip("/\\"))
+    fallback_file_name = source_file_name.group(1) if source_file_name else source_path
+
+    if "_source_file_name" in df.columns:
+        source_file_column = F.when(
+            F.col("_source_file_name").isNotNull()
+            & (F.col("_source_file_name") != ""),
+            F.col("_source_file_name"),
+        ).otherwise(F.lit(fallback_file_name))
+    else:
+        source_file_column = F.lit(fallback_file_name)
+
     return (
         df.withColumn("_ingested_at", F.current_timestamp())
         .withColumn("_source_path", F.lit(source_path))
-        .withColumn("_source_file_name", F.element_at(F.split(F.col("_metadata.file_path"), "/"), -1))
+        .withColumn("_source_file_name", source_file_column)
     )
 
 

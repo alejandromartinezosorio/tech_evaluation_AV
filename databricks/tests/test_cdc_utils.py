@@ -72,3 +72,21 @@ def test_add_ingestion_metadata_preserves_existing_file_name():
         assert enriched_df.select("_source_file_name").first()[0] == "locations.csv"
     finally:
         spark.stop()
+
+
+def test_add_ingestion_metadata_uses_file_name_for_merged_rows():
+    spark = SparkSession.builder.master("local[1]").appName("cdc-utils-test").getOrCreate()
+    try:
+        df = spark.createDataFrame(
+            [("A", "first.csv"), ("B", "second.csv")],
+            ["location", "_source_file_name"],
+        )
+
+        enriched_df = add_ingestion_metadata(df, "/landing/vaccines")
+
+        assert {
+            row["_source_file_name"]
+            for row in enriched_df.select("_source_file_name").collect()
+        } == {"first.csv", "second.csv"}
+    finally:
+        spark.stop()
