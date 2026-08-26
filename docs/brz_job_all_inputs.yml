@@ -1,0 +1,277 @@
+resources:
+  jobs:
+    landing_brz_covid19:
+      name: landing_brz_covid19
+      tasks:
+        - task_key: new_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/new_cases_per_million.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: new_cases_per_million
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: new_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/new_deaths.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: new_deaths
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: new_deaths_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/new_deaths_per_million.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: new_deaths_per_million
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_cases
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/total_cases.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: total_cases
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/total_cases_per_million.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: total_cases_per_million
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/total_deaths.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: total_deaths
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: total_deaths_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/total_deaths_per_million.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: total_deaths_per_million
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_cases
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/weekly_cases.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: weekly_cases
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_cases_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/weekly_cases_per_million.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: weekly_cases_per_million
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_deaths
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/weekly_deaths.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: weekly_deaths
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: weekly_deaths_per_million
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/cases_JHU/weekly_deaths_per_million.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: weekly_deaths_per_million
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: covid-testing-all-observations
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/testing/covid-testing-all-observations.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: covid-testing-all-observations
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: covid-testing-latest-data-source-details
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/testing/covid-testing-latest-data-source-details.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: covid-testing-latest-data-source-details
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: locations
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/vaccines/locations.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: locations
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+        - task_key: vaccinations-by-manufacturer
+          notebook_task:
+            notebook_path: /Workspace/Shared/Scafolding/Notebooks/01_landing_to_brz_generic
+            base_parameters:
+              catalog_name: epidemic
+              checkpoint_path: /tmp/checkpoint
+              column_descriptions: "{}"
+              delimiter: ","
+              file_format: csv
+              header: "true"
+              landing_file_path: /Workspace/Shared/Landing/COVID19/2026/08/25/Input/vaccines/vaccinations-by-manufacturer.csv
+              load_mode: full
+              schema_name: covid19
+              source_system: COVID19
+              table_description: Bronze raw table
+              table_name: vaccinations-by-manufacturer
+            source: WORKSPACE
+          existing_cluster_id: 0825-203907-8q06hf36
+      queue:
+        enabled: true

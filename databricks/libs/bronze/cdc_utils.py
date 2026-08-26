@@ -137,6 +137,67 @@ def read_raw_source_autoloader(
     return stream_reader.load(source_path)
 
 
+def list_csv_files_in_folder(spark: SparkSession, folder_path: str) -> list:
+    """Lista los archivos .csv de una carpeta usando el DataFrameReader (compatible con shared clusters)."""
+    pattern = folder_path.rstrip("/") + "/*.csv"
+    try:
+        paths_df = spark.read.format("binaryFile").load(pattern)
+    except Exception as exc:
+        raise ValueError(f"No se pudo listar la carpeta: {folder_path}") from exc
+
+    return sorted(row["path"] for row in paths_df.select("path").collect())
+
+
+def merge_csv_folder_to_dataframe(
+    spark: SparkSession,
+    folder_path: str,
+    delimiter: str = ",",
+    header: bool = True,
+) -> DataFrame:
+    """UDF: lee todos los .csv de una carpeta y los une en un único DataFrame.
+
+    Los esquemas pueden variar entre archivos; se combinan por nombre de columna,
+    completando con nulos las columnas que no existan en algún archivo.
+    """
+    csv_files = list_csv_files_in_folder(spark, folder_path)
+    if not csv_files:
+        raise ValueError(f"No se encontraron archivos CSV en {folder_path}")
+
+    dataframes = [
+        read_raw_source(
+            spark=spark,
+            file_path=file_path,
+            file_format="csv",
+            header=header,
+            delimiter=delimiter,
+            infer_schema=False,
+        )
+        for file_path in csv_files
+    ]
+
+    merged_df = dataframes[0]
+    for df in dataframes[1:]:
+        merged_df = merged_df.unionByName(df, allowMissingColumns=True)
+
+    return merged_df
+
+
+# Registro de UDFs disponibles para el notebook genérico.
+# Cada UDF recibe (spark, folder_path, delimiter, header) y retorna un DataFrame.
+UDF_REGISTRY = {
+    "merge_csv_folder": merge_csv_folder_to_dataframe,
+}
+
+
+def get_udf(udf_name: Optional[str]):
+    """Retorna la función UDF registrada bajo `udf_name`, o None si no aplica."""
+    if not udf_name:
+        return None
+    if udf_name not in UDF_REGISTRY:
+        raise ValueError(f"UDF no reconocida: {udf_name}. Disponibles: {list(UDF_REGISTRY)}")
+    return UDF_REGISTRY[udf_name]
+
+
 def normalize_columns_to_string(df: DataFrame) -> DataFrame:
     """Convierte todas las columnas a string para Bronze y limpia nombres inválidos para Delta."""
     df = sanitize_dataframe_columns(df)
